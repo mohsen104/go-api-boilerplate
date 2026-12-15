@@ -40,8 +40,6 @@ func New(reg prometheus.Registerer) *Metrics {
 		m.HTTPRequestDuration,
 		m.HTTPRequestsInFlight,
 	)
-	for _, result := range []string{"success", "error", "timeout", "canceled"} {
-	}
 
 	return m
 }
