@@ -5,8 +5,6 @@
 package sqlc
 
 import (
-	"encoding/json"
-
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -24,30 +22,6 @@ type Item struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
-}
-
-type Notification struct {
-	ID             uuid.UUID          `json:"id"`
-	Title          string             `json:"title"`
-	Body           string             `json:"body"`
-	Type           string             `json:"type"`
-	Priority       string             `json:"priority"`
-	Data           json.RawMessage    `json:"data"`
-	Source         string             `json:"source"`
-	CreatedBy      pgtype.UUID        `json:"created_by"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
-	IdempotencyKey *string            `json:"idempotency_key"`
-	RequestHash    string             `json:"request_hash"`
-}
-
-type NotificationRecipient struct {
-	ID             uuid.UUID          `json:"id"`
-	NotificationID uuid.UUID          `json:"notification_id"`
-	UserID         uuid.UUID          `json:"user_id"`
-	ReadAt         pgtype.Timestamptz `json:"read_at"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }
 
 type RefreshToken struct {

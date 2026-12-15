@@ -6,14 +6,11 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	contract "github.com/yourorg/my-app/internal/contracts/notification"
 	"github.com/yourorg/my-app/internal/modules/auth"
-	"github.com/yourorg/my-app/internal/modules/notification"
 	"github.com/yourorg/my-app/internal/modules/user"
 	"github.com/yourorg/my-app/internal/platform/middleware"
 	"github.com/yourorg/my-app/internal/platform/observability/metrics"
 	"github.com/yourorg/my-app/internal/platform/security"
-	apperrors "github.com/yourorg/my-app/pkg/errors"
 
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
@@ -43,10 +40,6 @@ func registerRoutes(engine *gin.Engine, a *App, observability *metrics.Metrics) 
 	// Both token validation and an active-account check apply to every protected route.
 	authenticate := middleware.AuthenticateAccount(jwt, accountChecker{users})
 	user.RegisterRoutes(api, user.NewHandler(userService), authenticate)
-	initializeNotifications(a)
-	if a.Notifications != nil {
-		notification.RegisterRoutes(api, a.Notifications.Handler, authenticate, a.Config.Notification.AdminEnabled)
-	}
 
 	if a.Storage != nil {
 		files := file.NewService(file.NewRepository(a.DB.Pool), a.Storage, a.TxManager, a.Config.Files, a.Logger)
@@ -69,30 +62,4 @@ func (a accountChecker) Active(ctx context.Context, id uuid.UUID) (bool, error) 
 		return false, nil
 	}
 	return err == nil, err
-}
-
-// Product adapters are configured before NewServer; neither roles nor admin rights are inferred.
-type notificationResolver struct{ app *App }
-
-func (r notificationResolver) Resolve(ctx context.Context, target contract.Target) ([]uuid.UUID, error) {
-	if r.app.NotificationResolver == nil {
-		return nil, apperrors.NewBadRequestError("group/role recipient resolution is not configured")
-	}
-	return r.app.NotificationResolver.Resolve(ctx, target)
-}
-
-type notificationAuthorizer struct{ app *App }
-
-func (a notificationAuthorizer) CanManageNotifications(ctx context.Context, user uuid.UUID) (bool, error) {
-	if a.app.NotificationAuthorizer == nil {
-		return false, nil
-	}
-	return a.app.NotificationAuthorizer.CanManageNotifications(ctx, user)
-}
-func initializeNotifications(a *App) {
-	if !a.Config.Notification.Enabled || a.Notifications != nil {
-		return
-	}
-	a.Notifications = notification.NewModule(a.DB.Pool, a.Cache, a.TxManager, a.Config.Notification, a.Logger, notificationResolver{a}, notificationAuthorizer{a})
-	a.BackgroundTasks = append(a.BackgroundTasks, a.Notifications.Run, a.Notifications.Service.RunRetention)
 }

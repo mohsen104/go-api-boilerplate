@@ -128,17 +128,3 @@ func TestSeedPasswordPreservesDotenvSpecialCharacters(t *testing.T) {
 	require.True(t, cfg.SeedUser.Enabled)
 	require.Equal(t, password, cfg.SeedUser.Password)
 }
-
-func TestNotificationConfiguration(t *testing.T) {
-	for k, v := range map[string]string{"POSTGRES_HOST": "localhost", "POSTGRES_PORT": "5432", "POSTGRES_USER": "test", "POSTGRES_DB": "test", "REDIS_ADDR": "localhost:6379", "JWT_SECRET": "test-secret-at-least-32-characters-long"} {
-		t.Setenv(k, v)
-	}
-	cfg, err := config.Load()
-	require.NoError(t, err)
-	require.True(t, cfg.Notification.Enabled)
-	require.False(t, cfg.Notification.AdminEnabled)
-	require.Zero(t, cfg.Notification.RetentionDays)
-	for key, value := range map[string]string{"NOTIFICATION_MAX_BULK_SIZE": "0", "NOTIFICATION_MAX_PAGE_SIZE": "0", "NOTIFICATION_RETENTION_DAYS": "-1", "NOTIFICATION_REDIS_CHANNEL": "bad channel", "SSE_HEARTBEAT_INTERVAL": "0s", "SSE_SYNC_INTERVAL": "0s", "SSE_CONNECTION_BUFFER_SIZE": "0", "SSE_MAX_CONNECTIONS_PER_USER": "0", "SSE_MAX_CONNECTIONS_PER_REPLICA": "1", "SSE_WRITE_TIMEOUT": "0s", "NOTIFICATION_PUBLISH_TIMEOUT": "0s"} {
-		t.Run(key, func(t *testing.T) { t.Setenv(key, value); _, err := config.Load(); require.Error(t, err) })
-	}
-}

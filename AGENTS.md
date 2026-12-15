@@ -36,10 +36,3 @@ Startup account seeding is optional and insert-only. Never reset existing creden
 restore soft-deleted identities, or create privileged roles as part of seeding.
 Read the seed password from configuration; never include a password default or log it.
 
-Notifications use shared content plus independent owner-scoped recipient rows; no event-log or RBAC tables.
-Cross-module callers depend on internal/contracts/notification.Sender, not HTTP handlers or repositories.
-Publish invalidations only via AfterCommit; propagate nested transaction errors to the owner.
-Pub/Sub channels must use Cache.Key. Redis failure after commit must not fail the committed send.
-Keep SSE outside ordinary request deadlines, bound each write and queue, and close streams on shutdown.
-Management routes require explicit product authorization; names/seed accounts never imply privileges.
-Group/role targets require a product resolver. Keep default retention disabled and fan-out bounded.

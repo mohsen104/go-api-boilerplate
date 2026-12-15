@@ -22,11 +22,7 @@ func NewRouter(a *App) *gin.Engine {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	initializeNotifications(a)
 	reg := prometheus.NewRegistry()
-	if a.Notifications != nil {
-		a.Notifications.Metrics.Register(reg)
-	}
 
 	reg.MustRegister(
 		collectors.NewGoCollector(),
@@ -51,7 +47,7 @@ func NewRouter(a *App) *gin.Engine {
 		middleware.CORS(a.Config.CORS),
 		middleware.CrossOriginProtection(a.Config.CORS.AllowedOrigins),
 		middleware.BodyLimitByRoute(a.Config.HTTP.MaxBodyBytes, map[string]int64{fmt.Sprintf("POST /api/%s/files", a.Config.App.APIVersion): a.Config.Files.MaxFileBytes + (1 << 20)}),
-		middleware.TimeoutByRoute(a.Config.HTTP.RequestTimeout, map[string]time.Duration{fmt.Sprintf("GET /api/%s/notifications/stream", a.Config.App.APIVersion): -1, fmt.Sprintf("POST /api/%s/files", a.Config.App.APIVersion): a.Config.Files.UploadTimeout, fmt.Sprintf("GET /api/%s/files/:id/download", a.Config.App.APIVersion): a.Config.Files.DownloadTimeout}),
+		middleware.TimeoutByRoute(a.Config.HTTP.RequestTimeout, map[string]time.Duration{fmt.Sprintf("POST /api/%s/files", a.Config.App.APIVersion): a.Config.Files.UploadTimeout, fmt.Sprintf("GET /api/%s/files/:id/download", a.Config.App.APIVersion): a.Config.Files.DownloadTimeout}),
 		middleware.RateLimiter(a.Cache, a.Config.RateLimit),
 	)
 

@@ -28,20 +28,19 @@ const (
 
 // Config is the root typed configuration for the application.
 type Config struct {
-	Notification NotificationConfig
-	SeedUser     SeedUserConfig
-	Storage      StorageConfig
-	Files        FilesConfig
-	Pprof        PprofConfig
-	JWT          JWTConfig
-	Auth         AuthConfig
-	App          AppConfig
-	HTTP         HTTPConfig
-	Postgres     PostgresConfig
-	Redis        RedisConfig
-	RateLimit    RateLimitConfig
-	CORS         CORSConfig
-	Log          LogConfig
+	SeedUser  SeedUserConfig
+	Storage   StorageConfig
+	Files     FilesConfig
+	Pprof     PprofConfig
+	JWT       JWTConfig
+	Auth      AuthConfig
+	App       AppConfig
+	HTTP      HTTPConfig
+	Postgres  PostgresConfig
+	Redis     RedisConfig
+	RateLimit RateLimitConfig
+	CORS      CORSConfig
+	Log       LogConfig
 }
 
 // SeedUserConfig controls optional, insert-only account creation at startup.
@@ -51,25 +50,6 @@ type SeedUserConfig struct {
 	Name     string `validate:"required,min=1,max=100"`
 	Email    string `validate:"required,email,max=254"`
 	Password string `json:"-" validate:"required,min=12,max=128"`
-}
-
-// NotificationConfig bounds in-app persistence and ephemeral real-time delivery.
-type NotificationConfig struct {
-	Enabled               bool
-	AdminEnabled          bool
-	MaxBulkSize           int
-	DefaultPageSize       int
-	MaxPageSize           int
-	RetentionDays         int
-	RedisChannel          string
-	HeartbeatInterval     time.Duration
-	SyncInterval          time.Duration
-	ReconnectInterval     time.Duration
-	BufferSize            int
-	MaxConnectionsPerUser int
-	MaxConnections        int
-	WriteTimeout          time.Duration
-	PublishTimeout        time.Duration
 }
 
 // AppConfig holds general application settings.
@@ -220,10 +200,9 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		Notification: NotificationConfig{Enabled: v.GetBool("NOTIFICATION_ENABLED"), AdminEnabled: v.GetBool("NOTIFICATION_ADMIN_ENABLED"), MaxBulkSize: v.GetInt("NOTIFICATION_MAX_BULK_SIZE"), DefaultPageSize: v.GetInt("NOTIFICATION_DEFAULT_PAGE_SIZE"), MaxPageSize: v.GetInt("NOTIFICATION_MAX_PAGE_SIZE"), RetentionDays: v.GetInt("NOTIFICATION_RETENTION_DAYS"), RedisChannel: v.GetString("NOTIFICATION_REDIS_CHANNEL"), HeartbeatInterval: v.GetDuration("SSE_HEARTBEAT_INTERVAL"), SyncInterval: v.GetDuration("SSE_SYNC_INTERVAL"), ReconnectInterval: v.GetDuration("SSE_RECONNECT_INTERVAL"), BufferSize: v.GetInt("SSE_CONNECTION_BUFFER_SIZE"), MaxConnectionsPerUser: v.GetInt("SSE_MAX_CONNECTIONS_PER_USER"), MaxConnections: v.GetInt("SSE_MAX_CONNECTIONS_PER_REPLICA"), WriteTimeout: v.GetDuration("SSE_WRITE_TIMEOUT"), PublishTimeout: v.GetDuration("NOTIFICATION_PUBLISH_TIMEOUT")},
-		SeedUser:     SeedUserConfig{Enabled: v.GetBool("SEED_USER_ENABLED"), Name: strings.TrimSpace(v.GetString("SEED_USER_NAME")), Email: strings.ToLower(strings.TrimSpace(v.GetString("SEED_USER_EMAIL"))), Password: v.GetString("SEED_USER_PASSWORD")},
-		Storage:      StorageConfig{Enabled: v.GetBool("STORAGE_ENABLED"), Endpoint: v.GetString("S3_ENDPOINT"), Region: v.GetString("S3_REGION"), Bucket: v.GetString("S3_BUCKET"), AccessKey: v.GetString("S3_ACCESS_KEY"), SecretKey: v.GetString("S3_SECRET_KEY"), RequestTimeout: v.GetDuration("S3_REQUEST_TIMEOUT")},
-		Files:        FilesConfig{MaxFileBytes: v.GetInt64("FILES_MAX_BYTES"), QuotaBytes: v.GetInt64("FILES_QUOTA_BYTES"), AllowedMIMEs: splitCSV(v.GetString("FILES_ALLOWED_MIMES")), MaxConcurrentUploads: v.GetInt("FILES_MAX_CONCURRENT_UPLOADS"), CleanupInterval: v.GetDuration("FILES_CLEANUP_INTERVAL"), StaleAfter: v.GetDuration("FILES_STALE_AFTER"), UploadTimeout: v.GetDuration("FILES_UPLOAD_TIMEOUT"), DownloadTimeout: v.GetDuration("FILES_DOWNLOAD_TIMEOUT"), DeletedUserRetention: v.GetDuration("FILES_DELETED_USER_RETENTION")},
+		SeedUser: SeedUserConfig{Enabled: v.GetBool("SEED_USER_ENABLED"), Name: strings.TrimSpace(v.GetString("SEED_USER_NAME")), Email: strings.ToLower(strings.TrimSpace(v.GetString("SEED_USER_EMAIL"))), Password: v.GetString("SEED_USER_PASSWORD")},
+		Storage:  StorageConfig{Enabled: v.GetBool("STORAGE_ENABLED"), Endpoint: v.GetString("S3_ENDPOINT"), Region: v.GetString("S3_REGION"), Bucket: v.GetString("S3_BUCKET"), AccessKey: v.GetString("S3_ACCESS_KEY"), SecretKey: v.GetString("S3_SECRET_KEY"), RequestTimeout: v.GetDuration("S3_REQUEST_TIMEOUT")},
+		Files:    FilesConfig{MaxFileBytes: v.GetInt64("FILES_MAX_BYTES"), QuotaBytes: v.GetInt64("FILES_QUOTA_BYTES"), AllowedMIMEs: splitCSV(v.GetString("FILES_ALLOWED_MIMES")), MaxConcurrentUploads: v.GetInt("FILES_MAX_CONCURRENT_UPLOADS"), CleanupInterval: v.GetDuration("FILES_CLEANUP_INTERVAL"), StaleAfter: v.GetDuration("FILES_STALE_AFTER"), UploadTimeout: v.GetDuration("FILES_UPLOAD_TIMEOUT"), DownloadTimeout: v.GetDuration("FILES_DOWNLOAD_TIMEOUT"), DeletedUserRetention: v.GetDuration("FILES_DELETED_USER_RETENTION")},
 		Pprof: PprofConfig{
 			Enabled: v.GetBool("PPROF_ENABLED"), Address: v.GetString("PPROF_ADDR"),
 			BlockProfileRate: v.GetInt("PPROF_BLOCK_PROFILE_RATE"), MutexProfileFraction: v.GetInt("PPROF_MUTEX_PROFILE_FRACTION"),
@@ -305,21 +284,6 @@ func Load() (*Config, error) {
 }
 
 func setDefaults(v *viper.Viper) {
-	v.SetDefault("NOTIFICATION_ENABLED", true)
-	v.SetDefault("NOTIFICATION_ADMIN_ENABLED", false)
-	v.SetDefault("NOTIFICATION_MAX_BULK_SIZE", 1000)
-	v.SetDefault("NOTIFICATION_DEFAULT_PAGE_SIZE", 20)
-	v.SetDefault("NOTIFICATION_MAX_PAGE_SIZE", 100)
-	v.SetDefault("NOTIFICATION_RETENTION_DAYS", 0)
-	v.SetDefault("NOTIFICATION_REDIS_CHANNEL", "notifications:events")
-	v.SetDefault("NOTIFICATION_PUBLISH_TIMEOUT", 2*time.Second)
-	v.SetDefault("SSE_HEARTBEAT_INTERVAL", 15*time.Second)
-	v.SetDefault("SSE_SYNC_INTERVAL", 30*time.Second)
-	v.SetDefault("SSE_RECONNECT_INTERVAL", 3*time.Second)
-	v.SetDefault("SSE_CONNECTION_BUFFER_SIZE", 64)
-	v.SetDefault("SSE_MAX_CONNECTIONS_PER_USER", 10)
-	v.SetDefault("SSE_MAX_CONNECTIONS_PER_REPLICA", 2000)
-	v.SetDefault("SSE_WRITE_TIMEOUT", 10*time.Second)
 	v.SetDefault("SEED_USER_ENABLED", false)
 	v.SetDefault("SEED_USER_NAME", "admin")
 	v.SetDefault("SEED_USER_EMAIL", "admin@gmail.com")
@@ -396,11 +360,6 @@ func setDefaults(v *viper.Viper) {
 // application fails fast at startup instead of failing later at runtime.
 func (c *Config) validate() error {
 	var missing []string
-	n := c.Notification
-	if n.Enabled && (n.MaxBulkSize < 1 || n.MaxBulkSize > 10000 || n.DefaultPageSize < 1 || n.MaxPageSize < n.DefaultPageSize || n.MaxPageSize > 1000 || n.RetentionDays < 0 || n.RetentionDays > 36500 || n.RedisChannel == "" || len(n.RedisChannel) > 128 || strings.ContainsAny(n.RedisChannel, " \r\n\x00*?") || n.HeartbeatInterval < time.Second || n.SyncInterval < time.Second || n.ReconnectInterval < time.Second || n.BufferSize < 1 || n.BufferSize > 1024 || n.MaxConnectionsPerUser < 1 || n.MaxConnections < n.MaxConnectionsPerUser || n.MaxConnections > 100000 || n.WriteTimeout < time.Millisecond || n.PublishTimeout < time.Millisecond) {
-		return fmt.Errorf("invalid notification/SSE configuration")
-	}
-
 	if c.SeedUser.Enabled {
 		if err := validator.Struct(c.SeedUser); err != nil {
 			return fmt.Errorf("invalid SEED_USER configuration: %w", err)

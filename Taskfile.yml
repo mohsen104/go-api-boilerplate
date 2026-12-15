@@ -70,9 +70,3 @@ tasks:
         msg: Set disposable database, Redis and S3 test connection variables.
     cmds: ['go test -race -count=1 ./internal/modules/file']
 
-  notifications-test:
-    desc: Run notification integration tests with real PostgreSQL and Redis
-    preconditions:
-      - sh: 'test -n "$TEST_DATABASE_URL" && test -n "$TEST_REDIS_ADDR"'
-        msg: Set disposable database and Redis test connection variables.
-    cmds: ['go test -race -count=1 ./internal/modules/notification/...']

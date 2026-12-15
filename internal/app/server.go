@@ -23,7 +23,6 @@ type Server struct {
 	pprofConfig     config.PprofConfig
 	logger          *slog.Logger
 	shutdownTimeout time.Duration
-	closeStreams    func()
 }
 
 // NewServer constructs a Server from the application dependencies.
@@ -43,12 +42,7 @@ func NewServer(a *App) *Server {
 	if a.Config.Pprof.Enabled {
 		pprofServer = profiling.NewServer(a.Config.Pprof)
 	}
-	closeStreams := func() {}
-	if a.Notifications != nil {
-		closeStreams = a.Notifications.Hub.Close
-	}
 	return &Server{
-		closeStreams:    closeStreams,
 		backgroundTasks: a.BackgroundTasks,
 		pprofServer:     pprofServer, pprofConfig: a.Config.Pprof,
 		httpServer:      httpServer,
@@ -110,9 +104,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	defer cancel()
 
 	s.logger.Info("shutting down http server")
-	if s.closeStreams != nil {
-		s.closeStreams()
-	}
 
 	servers := []*http.Server{s.httpServer}
 	if s.pprofServer != nil {

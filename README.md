@@ -2,16 +2,6 @@
 
 A reusable Go backend with Gin, PostgreSQL, sqlc, Redis, JWT authentication, account management, and an Item CRUD example. The project includes Docker Compose, Swagger, Prometheus, Grafana, and optional Go profiling.
 
-## Branch editions
-
-| Branch | File management | In-app notifications |
-| --- | --- | --- |
-| [main](https://github.com/mohsen104/go-api-boilerplate/tree/main) | Yes | Yes |
-| [full](https://github.com/mohsen104/go-api-boilerplate/tree/full) | Yes | Yes |
-| [file-management](https://github.com/mohsen104/go-api-boilerplate/tree/file-management) | Yes | |
-| [notifications](https://github.com/mohsen104/go-api-boilerplate/tree/notifications) | | Yes |
-| [core](https://github.com/mohsen104/go-api-boilerplate/tree/core) | | |
-
 ## Quick start
 
 Copy `.env.example` to `.env` and replace the development credentials before deployment.
@@ -90,10 +80,6 @@ Grafana dashboards and the Prometheus data source are provisioned automatically.
 ## Private file management
 
 RustFS is included in Compose. The API initializes a private bucket and stores metadata and quotas in PostgreSQL. Files are owner-scoped. The defaults are 10 MiB per file, 100 MiB per account, two minutes per upload, and five minutes per download. The RustFS API and console use host ports 9000 and 9001. See [File management](docs/files/README.md) for routes, examples, and cleanup behavior.
-
-## In-app notifications
-
-PostgreSQL stores shared content and per-recipient inbox state. SSE and namespaced Redis Pub/Sub synchronize tabs, devices, and API replicas. Send through `internal/contracts/notification.Sender` or the `notify` CLI. The module provides ten authenticated user endpoints. Four management routes require both an opt-in setting and a product-supplied authorizer. Groups and roles require a product recipient resolver. See [Notifications](docs/notifications/README.md) for routes, examples, metrics, and the browser client.
 
 ## Development
 
