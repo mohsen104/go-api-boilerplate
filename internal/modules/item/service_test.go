@@ -63,9 +63,9 @@ func TestCreateNormalizationAndErrors(t *testing.T) {
 		})
 	}
 	f := &fakeRepo{}
-	out, err := item.NewService(f).Create(context.Background(), item.CreateRequest{Name: "  نمونه  "})
+	out, err := item.NewService(f).Create(context.Background(), item.CreateRequest{Name: "  Sample  "})
 	require.NoError(t, err)
-	require.Equal(t, "نمونه", out.Name)
+	require.Equal(t, "Sample", out.Name)
 	require.True(t, out.Active)
 	require.Equal(t, uuid.Version(7), f.row.ID.Version())
 }
