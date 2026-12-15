@@ -9,13 +9,10 @@ import (
 	"log/slog"
 	"time"
 
-	contract "github.com/yourorg/my-app/internal/contracts/notification"
-	"github.com/yourorg/my-app/internal/modules/notification"
 	"github.com/yourorg/my-app/internal/modules/user"
 	"github.com/yourorg/my-app/internal/platform/cache"
 	"github.com/yourorg/my-app/internal/platform/config"
 	"github.com/yourorg/my-app/internal/platform/database"
-	"github.com/yourorg/my-app/internal/platform/objectstore"
 	"github.com/yourorg/my-app/pkg/logger"
 )
 
@@ -23,16 +20,12 @@ import (
 // application. It holds no business logic and no global state — it is
 // constructed once in main() and passed explicitly to whatever needs it.
 type App struct {
-	Notifications          *notification.Module
-	NotificationResolver   contract.RecipientResolver
-	NotificationAuthorizer contract.AdminAuthorizer
-	Storage                *objectstore.Store
-	BackgroundTasks        []func(context.Context)
-	Config                 *config.Config
-	Logger                 *slog.Logger
-	DB                     *database.Postgres
-	Cache                  *cache.Cache
-	TxManager              database.TxManager
+	BackgroundTasks []func(context.Context)
+	Config          *config.Config
+	Logger          *slog.Logger
+	DB              *database.Postgres
+	Cache           *cache.Cache
+	TxManager       database.TxManager
 }
 
 // New builds the App by loading configuration and establishing connections
@@ -57,19 +50,6 @@ func New(ctx context.Context) (*App, error) {
 		return nil, fmt.Errorf("app: failed to connect to redis: %w", err)
 	}
 
-	var store *objectstore.Store
-	if cfg.Storage.Enabled {
-		store = objectstore.New(cfg.Storage)
-		setupCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		err = store.EnsureBucket(setupCtx)
-		cancel()
-		if err != nil {
-			_ = redisCache.Close()
-			db.Close()
-			return nil, fmt.Errorf("app: initialize object storage: %w", err)
-		}
-	}
-
 	if cfg.SeedUser.Enabled {
 		seedCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		created, err := user.SeedInitialUser(seedCtx, user.NewSeedRepository(db.Pool), user.CreateUserRequest{Name: cfg.SeedUser.Name, Email: cfg.SeedUser.Email, Password: cfg.SeedUser.Password})
@@ -82,23 +62,18 @@ func New(ctx context.Context) (*App, error) {
 		log.Info("initial account seed completed", slog.Bool("created", created))
 	}
 	application := &App{
-		Storage:   store,
 		Config:    cfg,
 		Logger:    log,
 		DB:        db,
 		Cache:     redisCache,
 		TxManager: database.NewTxManager(db.Pool),
 	}
-	initializeNotifications(application)
 	return application, nil
 }
 
 // Close releases all infrastructure resources held by the App. It should be
 // called once during graceful shutdown.
 func (a *App) Close() {
-	if a.Notifications != nil {
-		a.Notifications.Hub.Close()
-	}
 	if a.Cache != nil {
 		if err := a.Cache.Close(); err != nil {
 			a.Logger.Error("failed to close redis client", slog.String("error", err.Error()))

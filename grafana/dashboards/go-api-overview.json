@@ -1,6 +1,6 @@
 {
   "uid": "go-api-overview",
-  "title": "Go API \u00b7 Overview",
+  "title": "Go API · Overview",
   "description": "Operational dashboard for the Go API boilerplate. Runtime metrics come from the Go/process collectors; HTTP panels use route templates. No DB/Redis exporters or synthetic demo series.",
   "schemaVersion": 41,
   "version": 2,
@@ -106,10 +106,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(http_requests_total{job=~\"$job\",instance=~\"$instance\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}, route)",
+          "query": "label_values(http_requests_total{job=~\"$job\",instance=~\"$instance\",route!~\"/(live|ready|health|swagger.*)\"}, route)",
           "refId": "route"
         },
-        "definition": "label_values(http_requests_total{job=~\"$job\",instance=~\"$instance\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}, route)",
+        "definition": "label_values(http_requests_total{job=~\"$job\",instance=~\"$instance\",route!~\"/(live|ready|health|swagger.*)\"}, route)",
         "refresh": 2,
         "sort": 1,
         "includeAll": true,
@@ -269,7 +269,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval]))",
+          "expr": "sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval]))",
           "legendFormat": "req/s",
           "datasource": {
             "type": "prometheus",
@@ -339,7 +339,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\",status=~\"5..\"}[$__rate_interval])) or (0 * sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])))) / clamp_min(sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])), 1e-9)",
+          "expr": "100 * (sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\",status=~\"5..\"}[$__rate_interval])) or (0 * sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])))) / clamp_min(sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])), 1e-9)",
           "legendFormat": "5xx %",
           "datasource": {
             "type": "prometheus",
@@ -409,7 +409,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])))",
           "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
@@ -616,7 +616,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (status) (rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval]))",
+          "expr": "sum by (status) (rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval]))",
           "legendFormat": "HTTP {{status}}",
           "datasource": {
             "type": "prometheus",
@@ -686,7 +686,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])))",
           "legendFormat": "p50",
           "datasource": {
             "type": "prometheus",
@@ -698,7 +698,7 @@
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])))",
           "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
@@ -710,7 +710,7 @@
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])))",
           "legendFormat": "p99",
           "datasource": {
             "type": "prometheus",
@@ -780,7 +780,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\",status=~\"4..\"}[$__rate_interval]))",
+          "expr": "sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\",status=~\"4..\"}[$__rate_interval]))",
           "legendFormat": "4xx",
           "datasource": {
             "type": "prometheus",
@@ -792,7 +792,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\",status=~\"5..\"}[$__rate_interval]))",
+          "expr": "sum(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\",status=~\"5..\"}[$__rate_interval]))",
           "legendFormat": "5xx",
           "datasource": {
             "type": "prometheus",
@@ -924,7 +924,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__range]))",
+          "expr": "sum(increase(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__range]))",
           "legendFormat": "requests",
           "datasource": {
             "type": "prometheus",
@@ -1007,7 +1007,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(8,sum by (method,route) (rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval])))",
+          "expr": "topk(8,sum by (method,route) (rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval])))",
           "legendFormat": "{{method}} {{route}}",
           "datasource": {
             "type": "prometheus",
@@ -1077,7 +1077,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(8,histogram_quantile(0.95,sum by (le,method,route)(rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\"}[$__rate_interval]))))",
+          "expr": "topk(8,histogram_quantile(0.95,sum by (le,method,route)(rate(http_request_duration_seconds_bucket{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\"}[$__rate_interval]))))",
           "legendFormat": "{{method}} {{route}}",
           "datasource": {
             "type": "prometheus",
@@ -1148,7 +1148,7 @@
         {
           "refId": "A",
           "expr": "sum by (route,status) (rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",route=~\"/api/[^/]+/auth/.*\",method=~\"$method\"}[$__rate_interval]))",
-          "legendFormat": "{{route}} \u00b7 {{status}}",
+          "legendFormat": "{{route}} · {{status}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1217,7 +1217,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (route)(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)|/api/[^/]+/notifications/stream\",status=\"429\"}[$__rate_interval]))",
+          "expr": "sum by (route)(rate(http_requests_total{job=~\"$job\",instance=~\"$instance\",method=~\"$method\",route=~\"$route\",route!~\"/(live|ready|health|swagger.*)\",status=\"429\"}[$__rate_interval]))",
           "legendFormat": "{{route}}",
           "datasource": {
             "type": "prometheus",
@@ -2098,142 +2098,6 @@
           "range": false,
           "instant": true,
           "format": "time_series"
-        }
-      ]
-    },
-    {
-      "id": 32,
-      "title": "File download outcomes",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 72,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Stream outcome is independent of committed HTTP status. Bytes count writer acceptance, not confirmed client receipt.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 12,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisCenteredZero": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (result) (rate(file_downloads_total{job=\"$job\",instance=~\"$instance\"}[$__rate_interval]))",
-          "legendFormat": "{{result}}",
-          "refId": "A",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 33,
-      "title": "File download throughput",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 72,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Stream outcome is independent of committed HTTP status. Bytes count writer acceptance, not confirmed client receipt.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 12,
-            "showPoints": "never",
-            "spanNulls": false,
-            "axisCenteredZero": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (result) (rate(file_download_bytes_total{job=\"$job\",instance=~\"$instance\"}[$__rate_interval]))",
-          "legendFormat": "{{result}}",
-          "refId": "A",
-          "range": true
         }
       ]
     }
