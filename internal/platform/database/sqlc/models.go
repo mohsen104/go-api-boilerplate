@@ -11,11 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type FileStorageUsage struct {
-	OwnerID   uuid.UUID `json:"owner_id"`
-	UsedBytes int64     `json:"used_bytes"`
-}
-
 type Item struct {
 	ID          uuid.UUID          `json:"id"`
 	Name        string             `json:"name"`
@@ -62,22 +57,6 @@ type RefreshToken struct {
 	RevokedAt  pgtype.Timestamptz `json:"revoked_at"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
-}
-
-type StoredFile struct {
-	ID           uuid.UUID          `json:"id"`
-	OwnerID      uuid.UUID          `json:"owner_id"`
-	ObjectKey    string             `json:"object_key"`
-	OriginalName string             `json:"original_name"`
-	Name         string             `json:"name"`
-	Description  string             `json:"description"`
-	SizeBytes    int64              `json:"size_bytes"`
-	DetectedMime string             `json:"detected_mime"`
-	Sha256       string             `json:"sha256"`
-	Status       string             `json:"status"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt    pgtype.Timestamptz `json:"deleted_at"`
 }
 
 type User struct {

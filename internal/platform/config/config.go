@@ -4,7 +4,6 @@ package config
 
 import (
 	"fmt"
-	"mime"
 	"net"
 	"net/url"
 	"regexp"
@@ -30,8 +29,6 @@ const (
 type Config struct {
 	Notification NotificationConfig
 	SeedUser     SeedUserConfig
-	Storage      StorageConfig
-	Files        FilesConfig
 	Pprof        PprofConfig
 	JWT          JWTConfig
 	Auth         AuthConfig
@@ -91,30 +88,6 @@ type HTTPConfig struct {
 	RequestTimeout    time.Duration
 	MaxBodyBytes      int64
 	ShutdownTimeout   time.Duration
-}
-
-// StorageConfig configures an optional private S3-compatible object store.
-type StorageConfig struct {
-	Enabled        bool
-	Endpoint       string
-	Region         string
-	Bucket         string
-	AccessKey      string
-	SecretKey      string
-	RequestTimeout time.Duration
-}
-
-// FilesConfig bounds uploads, quota and reconciliation work.
-type FilesConfig struct {
-	MaxFileBytes         int64
-	QuotaBytes           int64
-	AllowedMIMEs         []string
-	MaxConcurrentUploads int
-	CleanupInterval      time.Duration
-	StaleAfter           time.Duration
-	UploadTimeout        time.Duration
-	DownloadTimeout      time.Duration
-	DeletedUserRetention time.Duration
 }
 
 // PprofConfig controls the optional dedicated runtime diagnostics listener.
@@ -222,8 +195,6 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		Notification: NotificationConfig{Enabled: v.GetBool("NOTIFICATION_ENABLED"), AdminEnabled: v.GetBool("NOTIFICATION_ADMIN_ENABLED"), MaxBulkSize: v.GetInt("NOTIFICATION_MAX_BULK_SIZE"), DefaultPageSize: v.GetInt("NOTIFICATION_DEFAULT_PAGE_SIZE"), MaxPageSize: v.GetInt("NOTIFICATION_MAX_PAGE_SIZE"), RetentionDays: v.GetInt("NOTIFICATION_RETENTION_DAYS"), RedisChannel: v.GetString("NOTIFICATION_REDIS_CHANNEL"), HeartbeatInterval: v.GetDuration("SSE_HEARTBEAT_INTERVAL"), SyncInterval: v.GetDuration("SSE_SYNC_INTERVAL"), ReconnectInterval: v.GetDuration("SSE_RECONNECT_INTERVAL"), BufferSize: v.GetInt("SSE_CONNECTION_BUFFER_SIZE"), MaxConnectionsPerUser: v.GetInt("SSE_MAX_CONNECTIONS_PER_USER"), MaxConnections: v.GetInt("SSE_MAX_CONNECTIONS_PER_REPLICA"), WriteTimeout: v.GetDuration("SSE_WRITE_TIMEOUT"), PublishTimeout: v.GetDuration("NOTIFICATION_PUBLISH_TIMEOUT")},
 		SeedUser:     SeedUserConfig{Enabled: v.GetBool("SEED_USER_ENABLED"), Name: strings.TrimSpace(v.GetString("SEED_USER_NAME")), Email: strings.ToLower(strings.TrimSpace(v.GetString("SEED_USER_EMAIL"))), Password: v.GetString("SEED_USER_PASSWORD")},
-		Storage:      StorageConfig{Enabled: v.GetBool("STORAGE_ENABLED"), Endpoint: v.GetString("S3_ENDPOINT"), Region: v.GetString("S3_REGION"), Bucket: v.GetString("S3_BUCKET"), AccessKey: v.GetString("S3_ACCESS_KEY"), SecretKey: v.GetString("S3_SECRET_KEY"), RequestTimeout: v.GetDuration("S3_REQUEST_TIMEOUT")},
-		Files:        FilesConfig{MaxFileBytes: v.GetInt64("FILES_MAX_BYTES"), QuotaBytes: v.GetInt64("FILES_QUOTA_BYTES"), AllowedMIMEs: splitCSV(v.GetString("FILES_ALLOWED_MIMES")), MaxConcurrentUploads: v.GetInt("FILES_MAX_CONCURRENT_UPLOADS"), CleanupInterval: v.GetDuration("FILES_CLEANUP_INTERVAL"), StaleAfter: v.GetDuration("FILES_STALE_AFTER"), UploadTimeout: v.GetDuration("FILES_UPLOAD_TIMEOUT"), DownloadTimeout: v.GetDuration("FILES_DOWNLOAD_TIMEOUT"), DeletedUserRetention: v.GetDuration("FILES_DELETED_USER_RETENTION")},
 		Pprof: PprofConfig{
 			Enabled: v.GetBool("PPROF_ENABLED"), Address: v.GetString("PPROF_ADDR"),
 			BlockProfileRate: v.GetInt("PPROF_BLOCK_PROFILE_RATE"), MutexProfileFraction: v.GetInt("PPROF_MUTEX_PROFILE_FRACTION"),
@@ -324,21 +295,6 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("SEED_USER_NAME", "admin")
 	v.SetDefault("SEED_USER_EMAIL", "admin@gmail.com")
 	v.SetDefault("SEED_USER_PASSWORD", "")
-	v.SetDefault("STORAGE_ENABLED", false)
-	v.SetDefault("S3_ENDPOINT", "http://localhost:9000")
-	v.SetDefault("S3_REGION", "us-east-1")
-	v.SetDefault("S3_BUCKET", "app-files")
-	v.SetDefault("S3_REQUEST_TIMEOUT", 10*time.Second)
-	v.SetDefault("FILES_MAX_BYTES", 10<<20)
-	v.SetDefault("FILES_QUOTA_BYTES", 100<<20)
-	v.SetDefault("FILES_ALLOWED_MIMES", "image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,application/zip")
-	v.SetDefault("FILES_MAX_CONCURRENT_UPLOADS", 4)
-	v.SetDefault("FILES_CLEANUP_INTERVAL", time.Minute)
-	v.SetDefault("FILES_STALE_AFTER", 15*time.Minute)
-	v.SetDefault("FILES_UPLOAD_TIMEOUT", 2*time.Minute)
-	v.SetDefault("FILES_DOWNLOAD_TIMEOUT", 5*time.Minute)
-	// Zero keeps files after account deletion until a product opts into purging.
-	v.SetDefault("FILES_DELETED_USER_RETENTION", time.Duration(0))
 	v.SetDefault("HTTP_READ_HEADER_TIMEOUT", 5*time.Second)
 	v.SetDefault("HTTP_TRUSTED_PROXIES", "")
 	v.SetDefault("REDIS_KEY_PREFIX", "")
@@ -426,41 +382,6 @@ func (c *Config) validate() error {
 	if c.HTTP.ReadHeaderTimeout <= 0 {
 		return fmt.Errorf("HTTP_READ_HEADER_TIMEOUT must be positive")
 	}
-	if c.Files.UploadTimeout <= 0 || c.Files.DownloadTimeout <= 0 || c.Files.DeletedUserRetention < 0 {
-		return fmt.Errorf("invalid file transfer timeouts or retention")
-	}
-	if c.Files.DeletedUserRetention > 0 && c.Files.DeletedUserRetention < c.Files.StaleAfter {
-		return fmt.Errorf("FILES_DELETED_USER_RETENTION must be zero (retain) or at least FILES_STALE_AFTER")
-	}
-
-	if c.Storage.Enabled {
-		endpoint, err := url.Parse(c.Storage.Endpoint)
-		if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Host == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" || (endpoint.Path != "" && endpoint.Path != "/") {
-			return fmt.Errorf("invalid S3_ENDPOINT")
-		}
-		if c.Storage.AccessKey == "" || c.Storage.SecretKey == "" || c.Storage.Region == "" || len(c.Storage.Bucket) < 3 || strings.ContainsAny(c.Storage.Bucket, " /\\") {
-			return fmt.Errorf("S3 credentials, bucket and region are required")
-		}
-		if !regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`).MatchString(c.Storage.Bucket) || strings.Contains(c.Storage.Bucket, "..") || net.ParseIP(c.Storage.Bucket) != nil {
-			return fmt.Errorf("invalid S3_BUCKET name")
-		}
-		for _, allowed := range c.Files.AllowedMIMEs {
-			media, params, err := mime.ParseMediaType(allowed)
-			if err != nil || len(params) > 0 || strings.Contains(media, "*") {
-				return fmt.Errorf("FILES_ALLOWED_MIMES must contain exact MIME types")
-			}
-		}
-		if c.Storage.RequestTimeout <= 0 {
-			return fmt.Errorf("S3_REQUEST_TIMEOUT must be positive")
-		}
-		if c.Files.MaxFileBytes <= 0 || c.Files.MaxFileBytes > 100<<20 || c.Files.QuotaBytes < c.Files.MaxFileBytes {
-			return fmt.Errorf("FILES_MAX_BYTES must be 1..100MiB and not exceed quota")
-		}
-		if c.Files.MaxConcurrentUploads < 1 || c.Files.MaxConcurrentUploads > 64 || len(c.Files.AllowedMIMEs) == 0 || c.Files.CleanupInterval < time.Second || c.Files.StaleAfter <= 2*(max(c.HTTP.RequestTimeout, c.Files.UploadTimeout)+c.Storage.RequestTimeout) {
-			return fmt.Errorf("invalid file limits or cleanup timings")
-		}
-	}
-
 	if c.Pprof.BlockProfileRate < 0 || c.Pprof.MutexProfileFraction < 0 {
 		return fmt.Errorf("pprof sampling values must be non-negative")
 	}

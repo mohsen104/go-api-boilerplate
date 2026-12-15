@@ -8,18 +8,12 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
       REDIS_ADDR: redis:6379
-      STORAGE_ENABLED: "true"
-      S3_ENDPOINT: http://rustfs:9000
-      S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-local-rustfs-access}
-      S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-local-rustfs-secret-change-this-32chars}
     ports:
       - "127.0.0.1:${HTTP_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
-        condition: service_healthy
-      rustfs:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/live"]
@@ -128,35 +122,6 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     networks: [backend]
-  rustfs:
-    image: rustfs/rustfs:1.0.7
-    command: ["/data"]
-    environment:
-      RUSTFS_VOLUMES: /data
-      RUSTFS_REGION: ${S3_REGION:-us-east-1}
-      RUSTFS_ADDRESS: 0.0.0.0:9000
-      RUSTFS_CONSOLE_ENABLE: "true"
-      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-local-rustfs-access}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-local-rustfs-secret-change-this-32chars}
-      RUSTFS_OBS_LOG_DIRECTORY: /logs
-      RUSTFS_OBS_LOGGER_LEVEL: warn
-    ports:
-      - "127.0.0.1:${RUSTFS_API_PORT:-9000}:9000"
-      - "127.0.0.1:${RUSTFS_CONSOLE_PORT:-9001}:9001"
-    volumes:
-      - rustfs_data:/data
-      - rustfs_logs:/logs
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 30s
-    restart: unless-stopped
-    security_opt: ["no-new-privileges:true"]
-    networks: [backend]
-
   prometheus:
     image: prom/prometheus:v3.5.0
     profiles: [monitoring]
@@ -218,5 +183,3 @@ volumes:
   redisinsight_data:
   prometheus_data:
   grafana_data:
-  rustfs_data:
-  rustfs_logs:

@@ -50,8 +50,8 @@ func NewRouter(a *App) *gin.Engine {
 		middleware.SecureHeaders(),
 		middleware.CORS(a.Config.CORS),
 		middleware.CrossOriginProtection(a.Config.CORS.AllowedOrigins),
-		middleware.BodyLimitByRoute(a.Config.HTTP.MaxBodyBytes, map[string]int64{fmt.Sprintf("POST /api/%s/files", a.Config.App.APIVersion): a.Config.Files.MaxFileBytes + (1 << 20)}),
-		middleware.TimeoutByRoute(a.Config.HTTP.RequestTimeout, map[string]time.Duration{fmt.Sprintf("GET /api/%s/notifications/stream", a.Config.App.APIVersion): -1, fmt.Sprintf("POST /api/%s/files", a.Config.App.APIVersion): a.Config.Files.UploadTimeout, fmt.Sprintf("GET /api/%s/files/:id/download", a.Config.App.APIVersion): a.Config.Files.DownloadTimeout}),
+		middleware.BodyLimit(a.Config.HTTP.MaxBodyBytes),
+		middleware.TimeoutByRoute(a.Config.HTTP.RequestTimeout, map[string]time.Duration{fmt.Sprintf("GET /api/%s/notifications/stream", a.Config.App.APIVersion): -1}),
 		middleware.RateLimiter(a.Cache, a.Config.RateLimit),
 	)
 
@@ -66,7 +66,7 @@ func NewRouter(a *App) *gin.Engine {
 	engine.NoMethod(func(c *gin.Context) {
 		c.JSON(http.StatusMethodNotAllowed, response.Envelope{Message: "method not allowed"})
 	})
-	registerRoutes(engine, a, metrics)
+	registerRoutes(engine, a)
 
 	return engine
 }

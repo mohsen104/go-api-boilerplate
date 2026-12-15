@@ -15,7 +15,6 @@ import (
 	"github.com/yourorg/my-app/internal/platform/cache"
 	"github.com/yourorg/my-app/internal/platform/config"
 	"github.com/yourorg/my-app/internal/platform/database"
-	"github.com/yourorg/my-app/internal/platform/objectstore"
 	"github.com/yourorg/my-app/pkg/logger"
 )
 
@@ -26,7 +25,6 @@ type App struct {
 	Notifications          *notification.Module
 	NotificationResolver   contract.RecipientResolver
 	NotificationAuthorizer contract.AdminAuthorizer
-	Storage                *objectstore.Store
 	BackgroundTasks        []func(context.Context)
 	Config                 *config.Config
 	Logger                 *slog.Logger
@@ -57,19 +55,6 @@ func New(ctx context.Context) (*App, error) {
 		return nil, fmt.Errorf("app: failed to connect to redis: %w", err)
 	}
 
-	var store *objectstore.Store
-	if cfg.Storage.Enabled {
-		store = objectstore.New(cfg.Storage)
-		setupCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		err = store.EnsureBucket(setupCtx)
-		cancel()
-		if err != nil {
-			_ = redisCache.Close()
-			db.Close()
-			return nil, fmt.Errorf("app: initialize object storage: %w", err)
-		}
-	}
-
 	if cfg.SeedUser.Enabled {
 		seedCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		created, err := user.SeedInitialUser(seedCtx, user.NewSeedRepository(db.Pool), user.CreateUserRequest{Name: cfg.SeedUser.Name, Email: cfg.SeedUser.Email, Password: cfg.SeedUser.Password})
@@ -82,7 +67,6 @@ func New(ctx context.Context) (*App, error) {
 		log.Info("initial account seed completed", slog.Bool("created", created))
 	}
 	application := &App{
-		Storage:   store,
 		Config:    cfg,
 		Logger:    log,
 		DB:        db,

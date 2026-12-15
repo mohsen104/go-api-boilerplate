@@ -58,28 +58,13 @@ func TestProfilingConfiguration(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestStorageConfiguration(t *testing.T) {
-	for k, v := range map[string]string{"POSTGRES_HOST": "localhost", "POSTGRES_PORT": "5432", "POSTGRES_USER": "test", "POSTGRES_DB": "test", "REDIS_ADDR": "localhost:6379", "JWT_SECRET": "test-secret-at-least-32-characters-long", "STORAGE_ENABLED": "true", "S3_ACCESS_KEY": "test-access", "S3_SECRET_KEY": "test-secret-password"} {
-		t.Setenv(k, v)
-	}
-	cfg, err := config.Load()
-	require.NoError(t, err)
-	require.True(t, cfg.Storage.Enabled)
-	require.Equal(t, int64(10<<20), cfg.Files.MaxFileBytes)
-	for _, tc := range []struct{ key, value string }{{"S3_ENDPOINT", "ftp://localhost:9000"}, {"S3_ENDPOINT", "http://user:pass@localhost:9000"}, {"S3_BUCKET", "Invalid_Bucket"}, {"FILES_MAX_BYTES", "0"}, {"FILES_QUOTA_BYTES", "1"}, {"FILES_MAX_CONCURRENT_UPLOADS", "0"}, {"FILES_CLEANUP_INTERVAL", "0s"}, {"FILES_STALE_AFTER", "1s"}, {"FILES_ALLOWED_MIMES", "image/*"}} {
-		t.Run(tc.key+tc.value, func(t *testing.T) { t.Setenv(tc.key, tc.value); _, err := config.Load(); require.Error(t, err) })
-	}
-}
-
-func TestProjectIsolationAndTransferConfiguration(t *testing.T) {
+func TestProjectIsolationConfiguration(t *testing.T) {
 	for k, v := range map[string]string{"POSTGRES_HOST": "localhost", "POSTGRES_PORT": "5432", "POSTGRES_USER": "test", "POSTGRES_DB": "test", "REDIS_ADDR": "localhost:6379", "JWT_SECRET": "test-secret-at-least-32-characters-long", "APP_NAME": "store-api", "APP_ENV": "test", "REDIS_KEY_PREFIX": ""} {
 		t.Setenv(k, v)
 	}
 	cfg, err := config.Load()
 	require.NoError(t, err)
 	require.Equal(t, "store-api:test", cfg.Redis.KeyPrefix)
-	require.Greater(t, cfg.Files.UploadTimeout, cfg.HTTP.ReadTimeout)
-	require.Zero(t, cfg.Files.DeletedUserRetention)
 	t.Setenv("HTTP_TRUSTED_PROXIES", "127.0.0.1,10.4.0.0/16")
 	_, err = config.Load()
 	require.NoError(t, err)
@@ -87,12 +72,6 @@ func TestProjectIsolationAndTransferConfiguration(t *testing.T) {
 	_, err = config.Load()
 	require.Error(t, err)
 	t.Setenv("HTTP_TRUSTED_PROXIES", "")
-	t.Setenv("FILES_DELETED_USER_RETENTION", "1s")
-	_, err = config.Load()
-	require.Error(t, err)
-	t.Setenv("FILES_DELETED_USER_RETENTION", "168h")
-	_, err = config.Load()
-	require.NoError(t, err)
 }
 
 func TestSeedConfiguration(t *testing.T) {
